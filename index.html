@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AegisTwin Core · Console de intenção</title>
+<meta name="description" content="Simulador determinístico do AegisTwin Core: grafo de intenção, política de risco e desvio transparente de sessões suspeitas para um gêmeo digital isolado.">
+<meta name="theme-color" content="#05070B">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305070B'/%3E%3Cpath d='M32 10 50 18v13c0 11-7 19-18 23-11-4-18-12-18-23V18Z' fill='none' stroke='%2322D3EE' stroke-width='3'/%3E%3Ccircle cx='32' cy='31' r='5' fill='%2322D3EE'/%3E%3Ccircle cx='20' cy='22' r='3' fill='%238B5CF6'/%3E%3Ccircle cx='44' cy='42' r='3' fill='%238B5CF6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="site-header" id="topo">
+  <div class="wrap header-inner">
+    <a class="brand" href="#topo" aria-label="AegisTwin Core, início">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 7 54 16v15c0 13-8 22-22 27C18 53 10 44 10 31V16Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="32" cy="30" r="5" fill="currentColor"/>
+        <circle cx="21" cy="20" r="3" fill="currentColor" opacity=".65"/>
+        <circle cx="44" cy="41" r="3" fill="currentColor" opacity=".65"/>
+        <path d="m23 22 6 5m4 5 8 7" stroke="currentColor" stroke-width="1.6" opacity=".55"/>
+      </svg>
+      <span class="brand-text">AegisTwin<small>Core</small></span>
+    </a>
+    <nav class="nav" aria-label="Navegação principal">
+      <a href="#console">Console</a>
+      <a href="#metodo">Método</a>
+      <a href="#arquitetura">Arquitetura</a>
+      <a href="#salvaguardas">Salvaguardas</a>
+      <a href="#escopo">Escopo</a>
+    </nav>
+    <div class="header-actions">
+      <span class="status-chip"><span class="dot"></span>Simulação local</span>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/JNeves07/AegisTwin-Demo">GitHub</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav-mobile" aria-label="Abrir menu">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <nav class="nav-mobile" id="nav-mobile" aria-label="Navegação móvel" hidden>
+    <a href="#console">Console</a>
+    <a href="#metodo">Método</a>
+    <a href="#arquitetura">Arquitetura</a>
+    <a href="#salvaguardas">Salvaguardas</a>
+    <a href="#escopo">Escopo</a>
+    <a href="https://github.com/JNeves07/AegisTwin-Demo">Demo no GitHub</a>
+  </nav>
+</header>
+
+<main id="conteudo">
+
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="pulse-dot"></span>Grafo de intenção · simulação determinística</p>
+      <h1>A sessão conta a história que a requisição esconde.</h1>
+      <p class="lead">O AegisTwin Core observa a sequência de rotas de uma sessão, calcula o quanto cada salto surpreende o modelo e desvia o tráfego suspeito para um gêmeo digital isolado. A API real continua no ar.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#console">Abrir o console</a>
+        <a class="btn btn-ghost" href="#metodo">Entender o método</a>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Limiar da política</dt><dd><span id="stat-threshold">2,00</span><small>nats</small></dd></div>
+        <div><dt>Eventos observados</dt><dd><span id="stat-events">0</span><small>nesta sessão</small></dd></div>
+        <div><dt>Sessões desviadas</dt><dd><span id="stat-twin">0</span><small>rota para o gêmeo</small></dd></div>
+      </dl>
+    </div>
+
+    <aside class="hero-visual" aria-label="Fluxo de decisão do AegisTwin Core">
+      <div class="visual-top">
+        <span class="mono">pipeline.ext_authz</span>
+        <span class="visual-state"><span class="dot"></span>ativo</span>
+      </div>
+      <ol class="pipeline-mini">
+        <li>
+          <span class="step-index">01</span>
+          <div><strong>Requisição</strong><small>GET /api/v1/orders/2003/export</small></div>
+          <span class="step-tag">200</span>
+        </li>
+        <li>
+          <span class="step-index">02</span>
+          <div><strong>Grafo de intenção</strong><small>transição fora do padrão aprendido</small></div>
+          <span class="step-tag alert">2,71 nats</span>
+        </li>
+        <li>
+          <span class="step-index">03</span>
+          <div><strong>Política de risco</strong><small>limiar de 2,00 nats ultrapassado</small></div>
+          <span class="step-tag alert">quarentena</span>
+        </li>
+        <li>
+          <span class="step-index">04</span>
+          <div><strong>Roteador camaleão</strong><small>mesmo token, mesmo contrato HTTP</small></div>
+          <span class="step-tag twin">gêmeo digital</span>
+        </li>
+      </ol>
+      <div class="visual-foot">
+        <span>API real preservada</span>
+        <span class="mono">egress: negado</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="console-section wrap" id="console">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Console de intenção</p>
+        <h2>Execute o cenário e veja a decisão acontecer.</h2>
+      </div>
+      <p class="section-lead">Tudo roda no navegador, com o mesmo modelo de suavização de Laplace do protótipo Python. Nenhum dado real é usado.</p>
+    </div>
+
+    <div class="console-shell">
+      <div class="console-bar">
+        <div class="console-title">
+          <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <strong>aegis.sim</strong>
+          <span class="mono muted">sessão local</span>
+        </div>
+        <div class="console-actions">
+          <button class="btn btn-quiet btn-sm" id="btn-step" type="button">Passo a passo</button>
+          <button class="btn btn-primary btn-sm" id="btn-run" type="button">Executar cenário</button>
+          <button class="btn btn-quiet btn-sm" id="btn-reset" type="button">Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="console-grid">
+        <aside class="scenario-panel" aria-label="Cenários e parâmetros">
+          <div class="panel-label">Cenários</div>
+          <div class="scenario-list" id="scenario-list" role="list"></div>
+
+          <div class="panel-divider"></div>
+          <div class="panel-label">Parâmetros</div>
+          <div class="control">
+            <label for="threshold">Limiar de surpresa <output id="threshold-value">2,00 nats</output></label>
+            <input id="threshold" type="range" min="0.8" max="4" step="0.1" value="2">
+            <small>Quanto menor, mais cedo a sessão é desviada.</small>
+          </div>
+          <div class="control">
+            <label for="min-events">Janela mínima <output id="min-events-value">3 eventos</output></label>
+            <input id="min-events" type="range" min="1" max="6" step="1" value="3">
+            <small>Evita decisão antes de haver sequência suficiente.</small>
+          </div>
+          <label class="switch-row" for="observe-mode">
+            <span><strong>Modo observação</strong><small>Registra a decisão sem desviar a rota.</small></span>
+            <input id="observe-mode" type="checkbox" role="switch">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <p class="baseline-note"><span class="mono">baseline</span> 4 sessões normais, 16 eventos, 3 transições aprendidas.</p>
+        </aside>
+
+        <div class="viz-panel">
+          <div class="viz-head">
+            <div><span class="panel-label">Mapa de intenção</span><small id="graph-caption">arestas aprendidas da linha de base</small></div>
+            <div class="legend" aria-hidden="true">
+              <span><i class="legend-line"></i>transição</span>
+              <span><i class="legend-line current"></i>sessão atual</span>
+              <span><i class="legend-line alert"></i>acima do limiar</span>
+            </div>
+          </div>
+          <div class="graph-wrap">
+            <svg id="intent-graph" viewBox="0 0 920 500" role="img" aria-labelledby="graph-title graph-desc">
+              <title id="graph-title">Grafo de intenção da sessão</title>
+              <desc id="graph-desc">Nós representam templates de rota. Arestas representam transições observadas. A trilha atual é destacada em ciano e transições acima do limiar em vermelho.</desc>
+              <defs>
+                <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                  <path d="M28 0H0v28" fill="none" stroke="rgba(148,180,200,.055)" stroke-width="1"/>
+                </pattern>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M0 0 10 5 0 10Z" fill="rgba(148,180,200,.42)"/>
+                </marker>
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M0 0 10 5 0 10Z" fill="#22D3EE"/>
+                </marker>
+                <marker id="arrow-alert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M0 0 10 5 0 10Z" fill="#FB7185"/>
+                </marker>
+                <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="5" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <rect width="920" height="500" fill="url(#grid)" rx="14"/>
+              <g id="graph-edges"></g>
+              <g id="graph-nodes"></g>
+            </svg>
+            <div class="graph-empty" id="graph-empty">
+              <span class="mono">aguardando</span>
+              <p>Selecione um cenário e execute para acender a trilha.</p>
+            </div>
+          </div>
+          <p class="graph-hint">Arraste o mapa para os lados para ver todas as rotas.</p>
+          <div class="path-strip" id="current-path" aria-live="polite">
+            <span class="path-label">Trilha</span>
+            <span class="path-value">nenhum evento observado</span>
+          </div>
+        </div>
+
+        <aside class="decision-panel" aria-label="Decisão da política">
+          <div class="decision-top">
+            <span class="panel-label">Decisão</span>
+            <span class="badge" id="decision-badge">aguardando</span>
+          </div>
+          <div class="score-block">
+            <span class="score-value" id="score-value">0,00</span>
+            <span class="score-unit">nats</span>
+            <small>pico de surpresa</small>
+          </div>
+          <div class="meter" role="img" id="meter" aria-label="Pico de surpresa em relação ao limiar">
+            <div class="meter-track"><span class="meter-fill" id="meter-fill"></span><span class="meter-mark" id="meter-mark"></span></div>
+            <div class="meter-labels"><span>0</span><span id="meter-threshold">2,00</span><span>4,00</span></div>
+          </div>
+          <p class="decision-explanation" id="decision-explanation">Execute um cenário para ver a política em ação.</p>
+
+          <div class="route-map" aria-label="Rota da sessão">
+            <div class="route-node" id="route-real">
+              <span class="route-dot"></span>
+              <div><strong>API real</strong><small>produção</small></div>
+            </div>
+            <span class="route-arrow" aria-hidden="true">→</span>
+            <div class="route-node twin" id="route-twin">
+              <span class="route-dot"></span>
+              <div><strong>Gêmeo digital</strong><small>dados sintéticos</small></div>
+            </div>
+          </div>
+
+          <dl class="decision-meta">
+            <div><dt>Sessão</dt><dd id="session-id">nenhuma</dd></div>
+            <div><dt>Última transição</dt><dd id="last-transition">nenhuma</dd></div>
+            <div><dt>Eventos</dt><dd id="decision-count">0</dd></div>
+          </dl>
+          <p class="observation-note" id="observation-note" hidden><strong>Modo observação:</strong> a decisão é registrada, mas a rota não é alterada.</p>
+        </aside>
+      </div>
+
+      <div class="timeline-panel">
+        <div class="timeline-head">
+          <div><h3>Trilha de auditoria</h3><small>Cada evento fica registrado com surpresa, decisão e destino.</small></div>
+          <button class="btn btn-quiet btn-sm" id="btn-export" type="button" disabled>Exportar JSON</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">Eventos observados na sessão atual</caption>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">Rota requisitada</th><th scope="col">Surpresa</th><th scope="col">Pico</th><th scope="col">Decisão</th><th scope="col">Destino</th></tr>
+            </thead>
+            <tbody id="timeline-body">
+              <tr class="empty-row"><td colspan="6">Nenhum evento. Escolha um cenário e execute.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="metodo">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Como funciona</p>
+        <h2>Quatro passos, nenhuma caixa-preta.</h2>
+      </div>
+      <p class="section-lead">A decisão nasce da sequência, não de uma assinatura isolada. Cada etapa é determinística e auditável.</p>
+    </div>
+    <ol class="method-grid">
+      <li>
+        <span class="method-number">01</span>
+        <h3>Normalize a rota</h3>
+        <p>Identificadores voláteis viram templates. <code>/orders/2003</code> e <code>/orders/1001</code> passam a ser a mesma rota <code>/orders/{id}</code>.</p>
+      </li>
+      <li>
+        <span class="method-number">02</span>
+        <h3>Meça a surpresa</h3>
+        <p>O grafo aprende transições plausíveis com suavização de Laplace. O salto improvável recebe uma surpresa maior, medida em nats.</p>
+      </li>
+      <li>
+        <span class="method-number">03</span>
+        <h3>Aplique a política</h3>
+        <p>Uma janela mínima evita decisões precipitadas. Quando o pico ultrapassa o limiar, a sessão entra em quarentena.</p>
+      </li>
+      <li>
+        <span class="method-number">04</span>
+        <h3>Desvie sem quebrar</h3>
+        <p>O roteador mantém o mesmo domínio, token e contrato HTTP. A sessão passa a conversar com o gêmeo digital isolado.</p>
+      </li>
+    </ol>
+    <div class="formula-card">
+      <div>
+        <span class="mono">surpresa(x → y)</span>
+        <p><code>-ln( (contagem(x,y) + α) / (total(x) + α · |vocabulário|) )</code></p>
+      </div>
+      <div class="formula-aside">
+        <strong>α = 0,5</strong>
+        <span>Valor padrão do protótipo. Nenhum parâmetro escondido.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="arquitetura">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Arquitetura</p>
+        <h2>Uma camada de decisão antes da aplicação.</h2>
+      </div>
+      <p class="section-lead">O desenho reaproveita primitivas maduras. A contribuição está na composição e no isolamento verificável.</p>
+    </div>
+    <div class="arch-grid">
+      <article class="arch-card">
+        <span class="arch-icon">01</span>
+        <h3>Envoy ext_authz</h3>
+        <p>Intercepta a requisição antes da aplicação. O tráfego legítimo segue sem reescrever a API.</p>
+        <span class="mono tag">proxy</span>
+      </article>
+      <article class="arch-card">
+        <span class="arch-icon">02</span>
+        <h3>Grafo de intenção</h3>
+        <p>Modelo de transição por sessão, com normalização de rotas e surpresa calculada a cada salto.</p>
+        <span class="mono tag">markov + laplace</span>
+      </article>
+      <article class="arch-card">
+        <span class="arch-icon">03</span>
+        <h3>Política de risco</h3>
+        <p>Limiar explícito, janela mínima e explicação textual para cada decisão tomada.</p>
+        <span class="mono tag">auditável</span>
+      </article>
+      <article class="arch-card">
+        <span class="arch-icon">04</span>
+        <h3>Roteador camaleão</h3>
+        <p>Quarentena sticky. O atacante não recebe um domínio novo nem um token inválido.</p>
+        <span class="mono tag">sticky</span>
+      </article>
+      <article class="arch-card">
+        <span class="arch-icon">05</span>
+        <h3>Gêmeo digital</h3>
+        <p>Réplica isolada com dados sintéticos, honeytokens e telemetria. Egress negado por política.</p>
+        <span class="mono tag">isolado</span>
+      </article>
+      <article class="arch-card">
+        <span class="arch-icon">06</span>
+        <h3>Imunidade federada</h3>
+        <p>Gradientes generalizados com privacidade diferencial, sem compartilhar logs ou payloads.</p>
+        <span class="mono tag">DP-SGD</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="section wrap" id="salvaguardas">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Salvaguardas</p>
+        <h2>O que precisa ser verdade antes de produção.</h2>
+      </div>
+      <p class="section-lead">O console é uma simulação. O blueprint define os testes que uma implantação real precisa passar.</p>
+    </div>
+    <ul class="safeguard-grid">
+      <li><span class="check"></span><div><strong>Egress negado</strong><p>O gêmeo não alcança a rede corporativa, o metadata service nem a internet.</p></div></li>
+      <li><span class="check"></span><div><strong>Sem segredos reais</strong><p>Dados sintéticos coerentes, honeytokens e nenhum payload de produção.</p></div></li>
+      <li><span class="check"></span><div><strong>Kill switch</strong><p>A quarentena pode ser encerrada por um operador autorizado, com registro.</p></div></li>
+      <li><span class="check"></span><div><strong>Falha segura</strong><p>Se o pipeline analítico cair, o tráfego real não depende dele para responder.</p></div></li>
+      <li><span class="check"></span><div><strong>Revisão independente</strong><p>Red team autorizado tenta evadir o grafo, reconhecer o gêmeo e escapar do container.</p></div></li>
+      <li><span class="check"></span><div><strong>Privacidade por rodada</strong><p>O orçamento é declarado, acumulado e comparado com a utilidade do modelo.</p></div></li>
+    </ul>
+  </section>
+
+  <section class="section wrap" id="escopo">
+    <div class="scope-card">
+      <div class="scope-copy">
+        <p class="eyebrow">Escopo honesto</p>
+        <h2>Blueprint executável, não produto em produção.</h2>
+        <p>Este site demonstra a hipótese central em pequena escala. O projeto reúne arquitetura, modelo de ameaças, plano de avaliação e o simulador determinístico. Ainda não existe uma implantação com Envoy, Cilium, eBPF, Flower ou vLLM.</p>
+        <div class="scope-actions">
+          <a class="btn btn-primary" href="https://github.com/JNeves07/AegisTwin-Demo">Abrir o repositório da demo</a>
+          <a class="btn btn-ghost" href="mailto:marcelejoao7@gmail.com?subject=AegisTwin%20Core">Conversar sobre o projeto</a>
+        </div>
+      </div>
+      <div class="scope-lists">
+        <div>
+          <h3>Já existe</h3>
+          <ul>
+            <li>Simulador determinístico em Python</li>
+            <li>Grafo, política e roteador testados</li>
+            <li>Modelo de ameaças e critérios de parada</li>
+            <li>Plano de avaliação falsificável</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ainda não existe</h3>
+          <ul>
+            <li>Implantação com eBPF e Envoy</li>
+            <li>Métricas de produção ou parceiros</li>
+            <li>Red team em ambiente real</li>
+            <li>Dados clínicos ou de clientes</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7 54 16v15c0 13-8 22-22 27C18 53 10 44 10 31V16Z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="30" r="5" fill="currentColor"/></svg>
+      <div><strong>AegisTwin Core</strong><small>Defesa por intenção para APIs críticas.</small></div>
+    </div>
+    <p>Simulação local, sem dados reais. Projeto de pesquisa aplicada em segurança de APIs.</p>
+    <div class="footer-links">
+      <a href="https://github.com/JNeves07/AegisTwin-Demo">GitHub</a>
+      <a href="#topo">Voltar ao topo</a>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
